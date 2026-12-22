@@ -1,0 +1,42 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 172B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for ghcr.io/kaherro/clouds-labs/wishlist@sha256:18391379fef7ff031a183bafcd3dd88ca75c3e86d1f324013fc5ea1836e3f9f7
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/1] FROM ghcr.io/kaherro/clouds-labs/wishlist@sha256:18391379fef7ff031a183bafcd3dd88ca75c3e86d1f324013fc5ea1836e3f9f7
+#4 DONE 0.0s
+
+#5 exporting to image
+#5 exporting layers done
+#5 writing image sha256:ab15ddd2cd245464585b7857fd94892959fe636ca12e7c5b17dfa62816e53609 done
+#5 naming to docker.io/library/wishlist:broken-55876596d4888ffbcd03a4a5477acc1c6907d459 done
+#5 DONE 0.0s
+ Container lab3-backend-1  Recreate
+ Container lab3-backend-1  Recreated
+ Container lab3-backend-1  Starting
+ Container lab3-backend-1  Started
+NAME             IMAGE                                                                                              COMMAND                  SERVICE   CREATED          STATUS                     PORTS
+lab3-backend-1   wishlist:broken-55876596d4888ffbcd03a4a5477acc1c6907d459                                           "/bin/false"             backend   3 seconds ago    Exited (1) 2 seconds ago
+lab3-db-1        postgres:16.9-alpine3.21@sha256:36e8aabaa6fa6037537cff64011fa45a200fe2ba202141b9aca48cff3df7ad42   "docker-entrypoint.s…"   db        11 seconds ago   Up 11 seconds (healthy)    5432/tcp
+curl: (7) Failed to connect to 127.0.0.1 port 18083 after 0 ms: Couldn't connect to server
+ Container lab3-db-1  Running
+ Container lab3-backend-1  Recreate
+ Container lab3-backend-1  Recreated
+ Container lab3-db-1  Waiting
+ Container lab3-db-1  Healthy
+ Container lab3-backend-1  Starting
+ Container lab3-backend-1  Started
+ Container lab3-backend-1  Waiting
+ Container lab3-db-1  Waiting
+ Container lab3-db-1  Healthy
+ Container lab3-backend-1  Healthy
+[] HTTP 200
+Rollback: 6266 ms

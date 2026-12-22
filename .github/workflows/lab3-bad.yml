@@ -1,0 +1,16 @@
+name: Wishlist bad
+on:
+  push:
+    branches: [lab3-bad]
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: wishlist:latest
+      DB_PASSWORD: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --no-cache -t "$IMAGE" lab2
+      - run: docker compose -f lab3/compose.yaml up -d --wait

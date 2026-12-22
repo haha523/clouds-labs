@@ -1,0 +1,76 @@
+name: Wishlist CI/CD
+on:
+  push:
+    branches: [lab3, lab3-test, lab3-cve]
+    paths-ignore:
+      - 'lab3/README.md'
+      - 'lab3/imgs/**'
+      - 'lab3/logs/**'
+permissions:
+  contents: read
+  packages: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      COMPOSE_FILE: lab3/compose.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test wishlist
+        run: node --test lab3/test.cjs
+      - name: Prepare Dockerfile
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/wishlist:$GITHUB_SHA" >> "$GITHUB_ENV"
+          lab3/dockerfile.sh > lab3/Dockerfile
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build wishlist
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./lab2
+          file: ./lab3/Dockerfile
+          tags: ${{ env.IMAGE }}
+          load: true
+          cache-from: type=gha,scope=wishlist
+          cache-to: type=gha,scope=wishlist,mode=max
+      - name: Trivy
+        run: lab3/scan.sh
+      - name: Publish to GHCR
+        if: github.ref_name == 'lab3'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+          docker pull "$digest"
+          echo "IMAGE=$digest" >> "$GITHUB_ENV"
+      - name: Deploy
+        if: github.ref_name == 'lab3'
+        env:
+          PASSWORD: ${{ secrets.LAB3_DB_PASSWORD }}
+        run: |
+          export DB_PASSWORD=${PASSWORD:-$(openssl rand -hex 24)}
+          echo "::add-mask::$DB_PASSWORD"
+          [[ "$DB_PASSWORD" != *$'\n'* && "$DB_PASSWORD" != *$'\r'* ]]
+          echo "DB_PASSWORD=$DB_PASSWORD" >> "$GITHUB_ENV"
+          docker compose up -d --wait --wait-timeout 120
+          docker compose ps
+      - name: Check wishlist
+        if: github.ref_name == 'lab3'
+        run: lab3/check.sh | tee check.log
+        shell: bash
+      - name: Rollback demo
+        if: github.ref_name == 'lab3'
+        shell: bash
+        run: lab3/rollback.sh 2>&1 | tee rollback.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && hashFiles('trivy.json') != ''
+        with:
+          name: wishlist-results
+          path: |
+            trivy.json
+            check.log
+            rollback.log
