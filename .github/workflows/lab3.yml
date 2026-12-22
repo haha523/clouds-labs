@@ -2,6 +2,10 @@ name: Wishlist CI/CD
 on:
   push:
     branches: [lab3, lab3-test, lab3-cve]
+    paths-ignore:
+      - 'lab3/README.md'
+      - 'lab3/imgs/**'
+      - 'lab3/logs/**'
 permissions:
   contents: read
   packages: write
@@ -50,12 +54,18 @@ jobs:
         run: |
           export DB_PASSWORD=${PASSWORD:-$(openssl rand -hex 24)}
           echo "::add-mask::$DB_PASSWORD"
+          [[ "$DB_PASSWORD" != *$'\n'* && "$DB_PASSWORD" != *$'\r'* ]]
+          echo "DB_PASSWORD=$DB_PASSWORD" >> "$GITHUB_ENV"
           docker compose up -d --wait --wait-timeout 120
           docker compose ps
       - name: Check wishlist
         if: github.ref_name == 'lab3'
         run: lab3/check.sh | tee check.log
         shell: bash
+      - name: Rollback demo
+        if: github.ref_name == 'lab3'
+        shell: bash
+        run: lab3/rollback.sh 2>&1 | tee rollback.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && hashFiles('trivy.json') != ''
         with:
@@ -63,3 +73,4 @@ jobs:
           path: |
             trivy.json
             check.log
+            rollback.log

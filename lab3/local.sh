@@ -24,18 +24,5 @@ trap 'docker compose down -v' EXIT
 docker compose up -d --wait --wait-timeout 120
 lab3/check.sh | tee lab3/results/check.log
 if [[ ${1:-} == rollback ]]; then
-  good=$IMAGE
-  export IMAGE=$good-broken
-  printf 'FROM %s\nCMD ["/bin/false"]\n' "$good" | docker build -t "$IMAGE" -
-  {
-    docker compose up -d --no-deps backend
-    sleep 2
-    docker compose ps -a
-    if curl -fsS --max-time 3 http://127.0.0.1:18083/api/items; then exit 1; fi
-    start=$(date +%s%3N)
-    export IMAGE=$good
-    docker compose up -d --wait --wait-timeout 90 backend
-    curl -fsS -w ' HTTP %{http_code}\n' http://127.0.0.1:18083/api/items
-    echo "Rollback: $(( $(date +%s%3N) - start )) ms"
-  } 2>&1 | tee lab3/results/rollback.log
+  lab3/rollback.sh 2>&1 | tee lab3/results/rollback.log
 fi
